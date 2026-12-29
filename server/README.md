@@ -352,7 +352,8 @@ The HTTP status says what kind of error it is, and the body lists the reasons:
 }
 ```
 
-Two answers differ. The limit on write routes sends its 429 as plain text, and a body that is not valid JSON or is larger than 10 kb gets a 500.
+Two kinds of answers differ. The limit on write routes sends its 429 as plain text. A request the server cannot read gets a 500 instead of a 400: bad
+JSON, no JSON where it is needed, a body over 10 kb, or a broken `%` escape in the path.
 
 ## 🔄 Database Connection Flow
 
