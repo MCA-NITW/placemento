@@ -14,8 +14,8 @@ jobs:
       node-version: '22.x'
       run-tests: false # Tests need MongoDB service; use dedicated job below
 
-  test:
-    name: Test (with MongoDB)
+  check:
+    name: Check (with MongoDB)
     runs-on: ubuntu-latest
     services:
       mongodb:
@@ -36,21 +36,14 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Run server tests
-        run: pnpm --filter server test
+      - name: Check (Prettier, type checks, server and client tests)
+        run: pnpm check
         env:
           NODE_ENV: test
           LOCAL_DB_CONNECTION_STRING: mongodb://localhost:27017/placemento_test
           JWT_SECRET: test_secret_key
           EMAIL_USER: test@example.com
           EMAIL_PASS: test_password
-
-      - name: Run client tests
-        run: pnpm --filter client test
-
-  format:
-    name: Format Check
-    uses: mca-nitw/.github/.github/workflows/format-check.yml@main
 
   security:
     name: Security Scan

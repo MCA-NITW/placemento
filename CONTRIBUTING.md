@@ -160,11 +160,12 @@ const methodName = async (req, res) => {
 ### Running Tests
 
 ```bash
-# Frontend tests
-cd client && npm test
+# Everything CI checks: formatting, types, server and client tests
+pnpm check
 
-# Backend tests
-cd server && npm test
+# One side only
+pnpm test:client
+pnpm test:server
 ```
 
 ## 📁 Project Structure
@@ -197,7 +198,7 @@ server/
 ### Before Submitting a PR
 
 1. **Self Review**: Review your own code for obvious issues
-2. **Testing**: Ensure all tests pass and functionality works
+2. **Testing**: Ensure `pnpm check` passes and functionality works
 3. **Documentation**: Update relevant documentation
 4. **Formatting**: Run prettier to format code consistently
 
