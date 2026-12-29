@@ -160,7 +160,7 @@ const methodName = async (req, res) => {
 ### Running Tests
 
 ```bash
-# Everything CI checks: formatting, types, server and client tests
+# Formatting, types, server and client tests; CI runs the same and also builds the client
 pnpm check
 
 # One side only
