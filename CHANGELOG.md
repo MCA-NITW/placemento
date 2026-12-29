@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.1.6] - 2026-12-29
+
+### Fixed
+
+- Profile: opening `/profile` signed out, or when the profile request fails, shows "Sign in to view your profile" instead of a blank page.
+- Profile: a failed company lookup shows the server's error. The Location list used to stay empty with no message.
+
+### Security
+
+- Patched one critical, one high and one moderate MongoDB driver advisory: mongoose 9.13.6 (driver 7.9.1), and mongodb-memory-server 12.1.0 (driver
+  7.10.1) for the server tests and `pnpm demo`. The demo now runs MongoDB 8.3 and downloads that binary once.
+- es-toolkit 1.54.0, parse5 8.1.1 and semver 6.3.2 and 7.8.6, each patched for its own advisory.
+
 ## [3.1.5] - 2026-11-26
 
 ### Changed
