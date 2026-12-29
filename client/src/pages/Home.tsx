@@ -11,14 +11,9 @@ const Home = () => {
 	const [err, setErr] = useState(false);
 
 	useEffect(() => {
-		(async () => {
-			try {
-				const [s, c, t] = await Promise.all([getStudentStats(), getCompanyStats(), getCtcStats()]);
-				setStats({ s: s.data, c: c.data, t: t.data });
-			} catch {
-				setErr(true);
-			}
-		})();
+		Promise.all([getStudentStats(), getCompanyStats(), getCtcStats()])
+			.then(([s, c, t]) => setStats({ s: s.data, c: c.data, t: t.data }))
+			.catch(() => setErr(true));
 	}, []);
 
 	const actions = [

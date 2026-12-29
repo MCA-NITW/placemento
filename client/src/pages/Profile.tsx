@@ -30,27 +30,31 @@ const Profile = () => {
 	const [editing, setEditing] = useState('');
 	const [edited, setEdited] = useState(false);
 	const [company, setCompany] = useState<any>(null);
+	const [failed, setFailed] = useState(false);
 
 	useEffect(() => {
-		(async () => {
-			try {
-				const u = await getUser();
-				setUser(u);
-				setPrev(u);
-			} catch {}
-		})();
+		getUser()
+			.then((u) => {
+				// getUser resolves to null when nobody is signed in or the request fails
+				if (u) {
+					setUser(u);
+					setPrev(u);
+				} else setFailed(true);
+			})
+			.catch(() => setFailed(true));
 	}, []);
 
 	const companyId = user.placed ? user.placedAt?.companyId : undefined;
 	useEffect(() => {
 		if (!companyId) return;
-		(async () => {
-			try {
-				const r = await getCompany(companyId);
+		getCompany(companyId)
+			.then((r) => {
 				r.data.locations.unshift('N/A');
 				setCompany(r.data);
-			} catch {}
-		})();
+			})
+			.catch((err) => {
+				toast.error(<ToastContent res="Error" messages={(err as ApiError).response?.data?.errors || ['Could not load your company']} />);
+			});
 	}, [companyId]);
 
 	const handleChange = (name: string, value: string) => {
@@ -103,6 +107,7 @@ const Profile = () => {
 		</div>
 	);
 
+	if (failed) return <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--dim)' }}>Sign in to view your profile</div>;
 	if (!user.name) return <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--dim)' }}>Loading...</div>;
 
 	return (

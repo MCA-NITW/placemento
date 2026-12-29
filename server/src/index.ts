@@ -46,7 +46,9 @@ async function connectDatabase(): Promise<void> {
 	}
 }
 
-connectDatabase();
+connectDatabase().catch((err) => {
+	logger.error(`Database connection failed: ${err.message}`);
+});
 
 mongoose.connection.on('error', (err) => {
 	logger.error(`MongoDB connection error: ${err}`);

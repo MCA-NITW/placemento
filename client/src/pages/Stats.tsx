@@ -19,17 +19,15 @@ const Stats = () => {
 	const [loading, setLoading] = useState(true);
 
 	useEffect(() => {
-		(async () => {
-			try {
-				const [c, co, s] = await Promise.all([getCtcStats(), getCompanyStats(), getStudentStats()]);
+		Promise.all([getCtcStats(), getCompanyStats(), getStudentStats()])
+			.then(([c, co, s]) => {
 				setCtc(c.data);
 				setComp(co.data);
 				setStu(s.data);
-			} catch {
-			} finally {
 				setLoading(false);
-			}
-		})();
+			})
+			// Without data the page asks the visitor to sign in
+			.catch(() => setLoading(false));
 	}, []);
 
 	if (loading) return <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--dim)' }}>Loading...</div>;

@@ -95,9 +95,9 @@ const Students = () => {
 						render: (r: User) => (
 							<div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
 								<button
-									onClick={(e) => {
+									onClick={async (e) => {
 										e.stopPropagation();
-										handleVerify(r._id);
+										await handleVerify(r._id);
 									}}
 									style={{
 										padding: '2px 7px',
