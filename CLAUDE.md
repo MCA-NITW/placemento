@@ -14,13 +14,11 @@ pnpm dev                 # server on :5000, client on :3000
 pnpm demo                # in-memory MongoDB with fake data, plus client; logins in server/src/seed/demoData.ts
 docker compose up -d     # local MongoDB replica set (transactions need one) on :27017; MONGO_PORT changes it
 pnpm seed                # demo data into DB_CONNECTION_STRING; refuses if users exist
-pnpm test                # server, then client; the server tests download a mongod binary the first time
-pnpm format              # CI runs a Prettier check
-pnpm --filter client exec tsc --noEmit -p .
-pnpm --filter server build
+pnpm check               # Prettier, type checks, server and client tests; downloads a mongod binary the first time
+pnpm format              # fixes what the Prettier part reports
 ```
 
-CI on a PR typechecks neither package (`vite build` and Vitest skip it), so run the last two after type changes.
+CI runs the same `pnpm check`, plus the client build and a security scan. Neither `vite build` nor Vitest checks types.
 
 ## Not visible in the code
 

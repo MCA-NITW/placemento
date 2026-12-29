@@ -15,6 +15,7 @@
 		"test": "pnpm run test:server && pnpm run test:client",
 		"test:server": "pnpm --filter server test",
 		"test:client": "pnpm --filter client test",
+		"check": "prettier --check . && pnpm --filter client --filter server exec tsc --noEmit && pnpm test",
 		"format": "prettier --write ."
 	},
 	"author": "Sagar Gupta",

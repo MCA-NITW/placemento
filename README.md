@@ -198,6 +198,7 @@ point it at a real batch.
 | `pnpm build`                 | Client production build to `client/build`                                   |
 | `pnpm --filter server build` | Compile the API to `server/dist`                                            |
 | `pnpm test`                  | Server tests, then client tests (Vitest)                                    |
+| `pnpm check`                 | Prettier check, type checks and both test suites; CI runs the same          |
 | `pnpm format`                | Prettier over the whole repo                                                |
 
 ## Testing and CI
@@ -206,13 +207,13 @@ point it at a real batch.
   CRUD permissions, experience ownership and demo-data consistency (every demo login works, every placed student meets the company cutoff and appears
   in its selection list), run against an in-memory MongoDB replica set
 - **Client**: 27 Vitest + Testing Library tests for components and form validation
-- **CI** (`.github/workflows/ci.yml`): build, both test suites, Prettier check and a security scan on every push and PR
+- **CI** (`.github/workflows/ci.yml`): `pnpm check`, the client build and a security scan on every push and PR
 - **CodeQL** on push, on PRs and weekly; **Renovate** keeps dependencies current
 - **Releases**: pushing a `v*.*.*` tag runs `release.yml`, which tests, builds and attaches a tarball and zip to a GitHub Release
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). In short: branch from `main`, run `pnpm test` and `pnpm format`, and open a pull request with a clear
+See [CONTRIBUTING.md](CONTRIBUTING.md). In short: branch from `main`, run `pnpm format` and `pnpm check`, and open a pull request with a clear
 description. Security issues go through [SECURITY.md](SECURITY.md).
 
 ## License

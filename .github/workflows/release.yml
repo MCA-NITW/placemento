@@ -36,11 +36,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run all tests
-        run: |
-          echo "🧪 Running all tests..."
-          pnpm --filter client test
-          pnpm --filter server test
+      - name: Check
+        run: pnpm check
 
       - name: Build frontend
         run: pnpm --filter client build
