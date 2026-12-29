@@ -38,7 +38,7 @@ We welcome contributions to Placemento! This guide will help you understand how 
 
 ### Prerequisites
 
-- Node.js 22 or 24
+- Node.js 22 (22.22.2 or later) or 24 (24.15 or later)
 - pnpm 12 (`corepack enable` picks up the version pinned in `package.json`)
 - MongoDB (Docker, a local replica set or MongoDB Atlas). Not needed for `pnpm demo`
 - Git for version control

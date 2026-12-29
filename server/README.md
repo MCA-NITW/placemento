@@ -20,7 +20,7 @@ The Node.js API of the Placemento placement management system, written in TypeSc
 
 Before running the server, ensure you have:
 
-- **Node.js** (22 or 24)
+- **Node.js** 22 (22.22.2 or later) or 24 (24.15 or later)
 - **pnpm** 12 (`corepack enable` picks up the version pinned in the root `package.json`)
 - **MongoDB** (Docker, a local replica set or MongoDB Atlas). Not needed for `pnpm demo`
 - **Git** for version control
@@ -180,7 +180,7 @@ Apart from the authentication routes and `/health`, a request needs an `Authoriz
 - `GET /stats/dashboard` - Short summary for the home page: students placed, companies, highest and average CTC
 - `GET /stats/ctc` - Highest CTC offered and placed, and the average
 - `GET /stats/company` - Companies by status, profile and type of offer, and the top locations
-- `GET /stats/student` - Students in total, eligible, placed and verified
+- `GET /stats/student` - Accounts in total (staff included), eligible, placed and verified
 
 ### Utility Routes
 
@@ -229,7 +229,7 @@ Winston logging system captures:
 
 - Server startup
 - Database connections
-- Sign-ups, sign-ins and failed or forbidden attempts
+- Sign-ups, sign-ins, wrong passwords and OTPs, and refused roles
 - Changes to users, companies and experiences
 - Errors
 
@@ -238,7 +238,7 @@ Logs are written to:
 - `server/logs/<date>-combined.log` - One file per day, kept for 14 days
 - Console output
 
-`LOG_LEVEL` sets the level. The default is `info`, in production `warn`.
+`LOG_LEVEL` sets the level of the console. The default is `info`, in production `warn`. The log file always gets `info` and above.
 
 ## 🔧 Database Configuration
 
@@ -290,7 +290,7 @@ Comprehensive error handling includes:
 
 - Centralized error middleware
 - Structured error responses
-- Logging of all errors
+- Logging of server errors
 
 ## 📈 Performance
 
@@ -303,19 +303,19 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md) for the workflow and the coding standa
 
 ## 📝 Environment Variables
 
-| Variable                     | Description                                                          | Default                                   |
-| ---------------------------- | -------------------------------------------------------------------- | ----------------------------------------- |
-| `DB_CONNECTION_STRING`       | Primary MongoDB URI                                                  | required                                  |
-| `JWT_SECRET`                 | JWT signing secret                                                   | required                                  |
-| `JWT_SALT_ROUNDS`            | bcrypt cost for password hashes                                      | required                                  |
-| `LOCAL_DB_CONNECTION_STRING` | Fallback MongoDB URI                                                 | `mongodb://localhost:27017/mca-placement` |
-| `EMAIL_ID`                   | Gmail address that sends the OTP emails                              | -                                         |
-| `EMAIL_PASSWORD`             | Its app password                                                     | -                                         |
-| `PORT`                       | Server port                                                          | 5000                                      |
-| `CORS_ORIGIN`                | Allowed browser origin                                               | `http://localhost:3000`                   |
-| `LOG_LEVEL`                  | Winston log level                                                    | `info`, in production `warn`              |
-| `TRUST_PROXY`                | Number of reverse proxies in front of the server                     | -                                         |
-| `NODE_ENV`                   | `production` raises the log level, `test` switches rate limiting off | -                                         |
+| Variable                     | Description                                                                  | Default                                   |
+| ---------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------- |
+| `DB_CONNECTION_STRING`       | Primary MongoDB URI                                                          | required                                  |
+| `JWT_SECRET`                 | JWT signing secret                                                           | required                                  |
+| `JWT_SALT_ROUNDS`            | bcrypt cost for password hashes                                              | required                                  |
+| `LOCAL_DB_CONNECTION_STRING` | Fallback MongoDB URI                                                         | `mongodb://localhost:27017/mca-placement` |
+| `EMAIL_ID`                   | Gmail address that sends the OTP emails                                      | -                                         |
+| `EMAIL_PASSWORD`             | Its app password                                                             | -                                         |
+| `PORT`                       | Server port                                                                  | 5000                                      |
+| `CORS_ORIGIN`                | Allowed browser origin                                                       | `http://localhost:3000`                   |
+| `LOG_LEVEL`                  | Log level of the console                                                     | `info`, in production `warn`              |
+| `TRUST_PROXY`                | Number of reverse proxies in front of the server                             | -                                         |
+| `NODE_ENV`                   | `production` raises the console log level, `test` switches rate limiting off | -                                         |
 
 ## 🐳 Docker Support
 
@@ -351,6 +351,8 @@ The HTTP status says what kind of error it is, and the body lists the reasons:
 	"errors": ["Company not found"]
 }
 ```
+
+Two answers differ. The limit on write routes sends its 429 as plain text, and a body that is not valid JSON or is larger than 10 kb gets a 500.
 
 ## 🔄 Database Connection Flow
 
