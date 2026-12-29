@@ -6,12 +6,21 @@
 
 - Profile: opening `/profile` signed out, or when the profile request fails, shows "Sign in to view your profile" instead of a blank page.
 - Profile: a failed company lookup shows the server's error. The Location list used to stay empty with no message.
+- Server: every setting in `server/.env` counts now. The file was read after the app had loaded, so `CORS_ORIGIN`, `TRUST_PROXY`, `LOG_LEVEL`,
+  `NODE_ENV`, `EMAIL_ID` and `EMAIL_PASSWORD` only worked as real environment variables, and a password reset set up through the file could not send
+  its email.
 
 ### Security
 
 - Patched one critical, one high and one moderate MongoDB driver advisory: mongoose 9.13.6 (driver 7.9.1), and mongodb-memory-server 12.1.0 (driver
   7.10.1) for the server tests and `pnpm demo`. The demo now runs MongoDB 8.3 and downloads that binary once.
 - es-toolkit 1.54.0, parse5 8.1.1 and semver 6.3.2 and 7.8.6, each patched for its own advisory.
+
+### Docs
+
+- `server/README.md` describes the TypeScript server: pnpm, the variables it reads, every route with the roles it accepts, the rate limits, the logs
+  and the shape of the answers. It still described the older JavaScript server.
+- `CONTRIBUTING.md` and `.github/GITHUB_ACTIONS_SETUP.md` name commands, paths and checks that exist.
 
 ## [3.1.5] - 2026-11-26
 

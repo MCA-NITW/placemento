@@ -9,8 +9,8 @@
 
 ### 2. Repository Settings → Actions → Workflow permissions
 
-- ✅ **Read and write permissions**
-- ✅ **Allow GitHub Actions to create and approve pull requests**
+- ✅ **Read and write permissions**: `release.yml` creates the GitHub Release with the default token
+- Leave **Allow GitHub Actions to create and approve pull requests** off; no workflow needs it
 
 ### 3. Branch Protection Rules (Recommended)
 
@@ -22,9 +22,10 @@ Navigate to: Settings → Branches → Add rule
 Branch name pattern: main
 ☑️ Require a pull request before merging
 ☑️ Require status checks to pass before merging
-    - Select: CI/CD Pipeline
-    - Select: Security and Dependency Checks
-    - Select: Code Quality & Linting
+    - Select: Check (with MongoDB)
+    - Select: Build & Test / Build & Test
+    - Select: Security Scan / Trivy filesystem scan
+    - Select: Analyze (javascript-typescript)
 ☑️ Require branches to be up to date before merging
 ☑️ Include administrators
 ```
@@ -33,12 +34,9 @@ Branch name pattern: main
 
 The following checks should pass before merging:
 
-- ✅ Frontend CI (Node 18.x, 20.x)
-- ✅ Backend CI (Node 18.x, 20.x)
-- ✅ Security Scan
-- ✅ Code Quality
-- ✅ Lint Frontend
-- ✅ Lint Backend
+- ✅ Check: `pnpm check`, which is Prettier, the type checks and both test suites
+- ✅ Build & Test: the client build
+- ✅ Security Scan: Trivy, and on pull requests a dependency review
 - ✅ CodeQL Analysis
 
 ### 5. Secrets Configuration Status
@@ -47,10 +45,7 @@ The following checks should pass before merging:
 Required Secrets:
 ✅ GITHUB_TOKEN (automatically provided)
 
-Optional Secrets (for enhanced functionality):
-⚪ SLACK_WEBHOOK_URL (for notifications)
-⚪ DISCORD_WEBHOOK_URL (for notifications)
-⚪ PERSONAL_ACCESS_TOKEN (if custom permissions needed)
+No workflow reads any other secret.
 ```
 
 ## Quick Setup Commands:
@@ -71,7 +66,7 @@ gh api repos/MCA-NITW/placemento/actions/permissions \
 gh api repos/MCA-NITW/placemento/actions/permissions/workflow \
   --method PUT \
   --field default_workflow_permissions=write \
-  --field can_approve_pull_request_reviews=true
+  --field can_approve_pull_request_reviews=false
 ```
 
 ## Verification Steps:
@@ -90,7 +85,6 @@ gh api repos/MCA-NITW/placemento/actions/permissions/workflow \
 
 3. **Verify Token Access**:
    - Check workflow logs for authentication errors
-   - Ensure PRs can be created/merged
    - Verify releases can be published
 
 ## Troubleshooting:
