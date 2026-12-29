@@ -1,9 +1,8 @@
-import dotenv from 'dotenv';
+// Has to stay the first import: app, logger, limiter and authController read process.env while they load
+import 'dotenv/config';
 import mongoose from 'mongoose';
 import app from './app';
 import logger from './utils/logger';
-
-dotenv.config();
 
 // Validate required environment variables at startup
 const required = ['DB_CONNECTION_STRING', 'JWT_SECRET', 'JWT_SALT_ROUNDS'];

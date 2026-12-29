@@ -6,6 +6,9 @@
 
 - Profile: opening `/profile` signed out, or when the profile request fails, shows "Sign in to view your profile" instead of a blank page.
 - Profile: a failed company lookup shows the server's error. The Location list used to stay empty with no message.
+- Server: every setting in `server/.env` counts now. The file was read after the app had loaded, so `CORS_ORIGIN`, `TRUST_PROXY`, `LOG_LEVEL`,
+  `NODE_ENV`, `EMAIL_ID` and `EMAIL_PASSWORD` only worked as real environment variables, and a password reset set up through the file could not send
+  its email.
 
 ### Security
 
