@@ -1,17 +1,16 @@
 # Placemento Backend Server
 
-A robust Node.js backend API server for the Placemento placement management system. Built with Express.js, MongoDB, and comprehensive authentication
-features.
+The Node.js API of the Placemento placement management system, written in TypeScript with Express 5, MongoDB and JWT authentication.
 
 ## 🚀 Features
 
-- **RESTful API** - Complete CRUD operations for all resources
-- **JWT Authentication** - Secure token-based authentication system
-- **Password Security** - bcrypt password hashing and validation
-- **Email Services** - Nodemailer integration for notifications
+- **REST API** - JSON routes for sign-in, users, companies, experiences and statistics
+- **JWT Authentication** - Token sign-in; the user is reloaded from the database on every request
+- **Password Security** - bcrypt password hashing and a strength check
+- **Email Services** - Nodemailer sends the one-time passwords (OTP) for a password reset
 - **Database Management** - MongoDB with Mongoose ODM
 - **Comprehensive Logging** - Winston logging system
-- **CORS Support** - Cross-origin resource sharing enabled
+- **CORS Support** - One allowed browser origin
 - **Environment Configuration** - dotenv configuration management
 - **Database Fallback** - Atlas + Local MongoDB connection options
 - **API Rate Limiting** - Request rate limiting middleware
@@ -21,9 +20,9 @@ features.
 
 Before running the server, ensure you have:
 
-- **Node.js** (v16 or higher)
-- **MongoDB** (Local installation or MongoDB Atlas)
-- **npm** or **yarn** package manager
+- **Node.js** (22 or 24)
+- **pnpm** 12 (`corepack enable` picks up the version pinned in the root `package.json`)
+- **MongoDB** (Docker, a local replica set or MongoDB Atlas). Not needed for `pnpm demo`
 - **Git** for version control
 
 ## 🛠️ Installation
@@ -31,305 +30,256 @@ Before running the server, ensure you have:
 1. **Clone the repository**
 
    ```bash
-   git clone <repository-url>
-   cd placemento/server
+   git clone https://github.com/MCA-NITW/placemento.git
+   cd placemento
    ```
 
-2. **Install dependencies**
+2. **Install dependencies** at the root, which covers the server and the client
 
    ```bash
-   npm install
+   pnpm install
    ```
 
 3. **Environment Configuration** Create a `.env` file in the server directory:
 
    ```env
    # Database Configuration
+   # With the Docker database below: mongodb://localhost:27017/placemento?replicaSet=rs0&directConnection=true
    DB_CONNECTION_STRING=mongodb+srv://<username>:<password>@cluster.mongodb.net/placemento
    LOCAL_DB_CONNECTION_STRING=mongodb://localhost:27017/placemento
 
    # JWT Configuration
    JWT_SECRET=your_super_secure_jwt_secret_key_here
-   JWT_EXPIRES_IN=24h
+   JWT_SALT_ROUNDS=10
 
-   # Email Configuration
-   EMAIL_USER=your-email@gmail.com
-   EMAIL_PASS=your-app-password
-   EMAIL_SERVICE=gmail
+   # Email Configuration (Gmail, only for password reset emails)
+   EMAIL_ID=your-email@gmail.com
+   EMAIL_PASSWORD=your-app-password
 
    # Server Configuration
    PORT=5000
    NODE_ENV=development
    ```
 
+   The server stops at startup when `DB_CONNECTION_STRING`, `JWT_SECRET` or `JWT_SALT_ROUNDS` is missing. All variables are listed under
+   [Environment Variables](#-environment-variables).
+
 4. **Database Setup**
+
    ```bash
-   # Seed the database with initial data
-   npm run seed
+   # A local MongoDB replica set in Docker; placement updates run in transactions, which need one
+   docker compose up -d
+
+   # Load the demo data; refuses a database that already has users
+   pnpm seed
    ```
 
+   `pnpm seed --reset` deletes every user, company, experience and OTP first. Never run it against a real batch.
+
 ## 🚀 Running the Server
+
+Run these at the root of the repository.
 
 ### Development Mode
 
 ```bash
-npm run dev
+pnpm --filter server dev
 ```
 
-Starts the server with nodemon for automatic restarts on file changes.
+Starts the API with `tsx watch`, which restarts it on file changes. `pnpm dev` starts the client as well.
 
 ### Production Mode
 
 ```bash
-npm start
+pnpm --filter server build
+pnpm --filter server start
 ```
 
-Starts the server in production mode.
+Compiles to `server/dist` and runs `node dist/index.js`.
 
 ### Available Scripts
 
-- `npm run dev` - Development server with hot reload
-- `npm start` - Production server
-- `npm run seed` - Seed database with initial data
-- `npm run test:stats` - Run statistics tests
+Each one runs as `pnpm --filter server <script>`:
+
+- `dev` - Development server with hot reload
+- `build` - Compile the TypeScript to `dist/`
+- `start` - Run the compiled server
+- `seed` - Load the demo data into the configured database
+- `demo` - The API on an in-memory MongoDB with the demo data, no `.env` needed
+- `test` - Server tests
 
 ## 🏗️ Project Structure
 
 ```
 server/
-├── controllers/          # Business logic controllers
-│   ├── authController.js     # Authentication logic
-│   ├── companyController.js  # Company management
-│   ├── experienceController.js # Experience sharing
-│   ├── statsController.js    # Statistics and analytics
-│   └── userController.js     # User management
-├── middleware/           # Custom middleware
-│   └── authMiddleware.js     # JWT authentication middleware
-├── models/              # Database models
-│   ├── Company.js           # Company schema
-│   ├── Experience.js        # Experience schema
-│   ├── Otp.js              # OTP verification schema
-│   └── User.js             # User schema
-├── routes/              # API route definitions
-│   ├── authRoutes.js        # Authentication endpoints
-│   ├── companyRoutes.js     # Company endpoints
-│   ├── experienceRoutes.js  # Experience endpoints
-│   ├── statsRoutes.js       # Statistics endpoints
-│   └── userRoutes.js        # User endpoints
-├── utils/               # Utility functions
-│   ├── limiter.js           # Rate limiting configuration
-│   ├── logger.js            # Winston logging setup
-│   └── validateUser.js      # User validation utilities
-├── .env                 # Environment variables
-├── index.js             # Main server file
-├── package.json         # Dependencies and scripts
-├── seedDatabase.js      # Database seeding script
-└── testStats.js         # Statistics testing script
+├── src/
+│   ├── controllers/      # Route handlers: auth, company, experience, stats, user
+│   ├── middleware/       # JWT and role checks
+│   ├── models/           # Mongoose schemas: Company, Experience, Otp, User
+│   ├── routes/           # Route tables, one file per resource
+│   ├── seed/             # Demo data and the seed and demo scripts
+│   ├── types/            # Shared TypeScript types
+│   ├── utils/            # Rate limits, Winston logger, signup validation
+│   ├── app.ts            # Express app: middleware and routes
+│   └── index.ts          # Entry point: environment check, database, port
+├── tests/                # Vitest and Supertest
+├── .env                  # Environment variables, not in git
+├── package.json          # Dependencies and scripts
+└── tsconfig.json
 ```
 
 ## 🔌 API Endpoints
 
+Every route is mounted under `/api/v1` and also at the root, so `/api/v1/users/view` and `/users/view` are the same route. `/health` exists only at
+the root.
+
+Apart from the authentication routes and `/health`, a request needs an `Authorization: Bearer <token>` header from a verified account. The roles are
+`student`, `placementCoordinator` and `admin`; "staff" below means the last two.
+
 ### Authentication Routes (`/auth`)
 
-- `POST /auth/register` - User registration
-- `POST /auth/login` - User login
-- `POST /auth/logout` - User logout
-- `POST /auth/forgot-password` - Password reset request
-- `POST /auth/reset-password` - Reset password with token
-- `POST /auth/verify-otp` - OTP verification
+- `POST /auth/signup` - Create an account; staff has to verify it before the first sign-in
+- `POST /auth/login` - Sign in and get a token
+- `POST /auth/verify-email` - Send an OTP to a registered email address
+- `POST /auth/verify-otp` - Check an OTP
+- `POST /auth/reset-password` - Set a new password with the OTP
 
 ### User Routes (`/users`)
 
-- `GET /users` - Get all users (Admin only)
-- `GET /users/profile` - Get user profile
-- `PUT /users/profile` - Update user profile
-- `DELETE /users/:id` - Delete user (Admin only)
+- `GET /users/view` - All users; students get the verified ones, without academic scores
+- `GET /users/view/:id` - One user; students only themselves
+- `PUT /users/update/:id` - Update academic scores and job location; students only their own
+- `PUT /users/change-password` - Change your own password
+- `PUT /users/verify/:id` - Verify a user, or take the verification back (staff)
+- `PUT /users/role/:id` - Change a user's role (admin)
+- `PUT /users/company/:id` - Set the company a student is placed at (staff)
+- `PUT /users/companyLocation/:id` - Set the job location; students only their own
+- `DELETE /users/delete/:id` - Delete a user (staff)
 
 ### Company Routes (`/companies`)
 
-- `GET /companies` - Get all companies
-- `POST /companies` - Create new company
-- `GET /companies/:id` - Get company by ID
-- `PUT /companies/:id` - Update company
-- `DELETE /companies/:id` - Delete company
+- `GET /companies/view` - All companies
+- `GET /companies/view/:id` - One company
+- `POST /companies/add` - Create a company (staff)
+- `PUT /companies/update/:id` - Update a company (staff)
+- `DELETE /companies/delete/:id` - Delete a company and reset the students placed there (staff)
 
 ### Experience Routes (`/experiences`)
 
-- `GET /experiences` - Get all experiences
-- `POST /experiences` - Create new experience
-- `GET /experiences/:id` - Get experience by ID
-- `PUT /experiences/:id` - Update experience
-- `DELETE /experiences/:id` - Delete experience
+- `GET /experiences/view` - All experiences
+- `GET /experiences/view/:tag` - Experiences with one tag
+- `GET /experiences/user/:id` - Experiences of one student, by roll number
+- `POST /experiences/add` - Add an experience
+- `PUT /experiences/update/:id` - Update your own experience
+- `DELETE /experiences/delete/:id` - Delete your own experience
+- `POST /experiences/comment/add/:id` - Comment on an experience
+- `DELETE /experiences/comment/delete/:id/:commentId` - Delete a comment by its position; students only on their own experiences
 
 ### Statistics Routes (`/stats`)
 
-- `GET /stats/overview` - Get placement overview statistics
-- `GET /stats/companies` - Get company-wise statistics
-- `GET /stats/students` - Get student statistics
-- `GET /stats/trends` - Get placement trends
+- `GET /stats/dashboard` - Short summary for the home page: students placed, companies, highest and average CTC
+- `GET /stats/ctc` - Highest CTC offered and placed, and the average
+- `GET /stats/company` - Companies by status, profile and type of offer, and the top locations
+- `GET /stats/student` - Students in total, eligible, placed and verified
 
 ### Utility Routes
 
+- `GET /health` - Uptime and database state
 - `GET /token-check` - Verify JWT token validity
 
 ## 🗄️ Database Models
 
-### User Model
+The schemas in `src/models/` are the source of truth, and the [data model figure](../README.md#data-model) shows how they relate. The links are plain
+values (roll number, company id, email), not Mongoose refs.
 
-```javascript
-{
-  name: String,
-  email: String (unique),
-  password: String (hashed),
-  role: String (student/admin/company),
-  profile: {
-    rollNumber: String,
-    branch: String,
-    cgpa: Number,
-    skills: [String],
-    resume: String
-  },
-  createdAt: Date,
-  updatedAt: Date
-}
-```
-
-### Company Model
-
-```javascript
-{
-  name: String,
-  description: String,
-  website: String,
-  industry: String,
-  location: String,
-  size: String,
-  packages: {
-    minimum: Number,
-    maximum: Number,
-    average: Number
-  },
-  requirements: {
-    branches: [String],
-    minCGPA: Number,
-    skills: [String]
-  },
-  createdAt: Date,
-  updatedAt: Date
-}
-```
-
-### Experience Model
-
-```javascript
-{
-  author: ObjectId (User),
-  company: ObjectId (Company),
-  title: String,
-  content: String,
-  rating: Number,
-  tags: [String],
-  isAnonymous: Boolean,
-  createdAt: Date,
-  updatedAt: Date
-}
-```
-
-### OTP Model
-
-```javascript
-{
-  email: String,
-  otp: String,
-  purpose: String,
-  expiresAt: Date,
-  createdAt: Date
-}
-```
+- **User** - name, email, roll number, password hash, batch, role, verification, PG, UG, HSC and SSC scores, backlogs, gap years, and the offer in
+  `placedAt`
+- **Company** - name, status, type of offer, profile, CTC and its breakup, bond, cutoffs, locations and the roll numbers of the selected students
+- **Experience** - company name, author, content, tags, rating, difficulty, interview process, tips and comments
+- **Otp** - email and the hashed code; MongoDB deletes it after 10 minutes
 
 ## 🔐 Authentication & Security
 
 ### JWT Authentication
 
-- Tokens expire in 24 hours by default
-- Middleware validates tokens on protected routes
-- Refresh token mechanism available
+- Tokens expire after 7 days
+- Middleware validates tokens on protected routes and rejects deleted or unverified accounts
 
 ### Password Security
 
-- bcrypt hashing with salt rounds
-- Password strength validation
-- Secure password reset flow
+- bcrypt hashing with the cost in `JWT_SALT_ROUNDS`
+- At least 6 characters with an uppercase letter, a lowercase letter and a number
+- Reset by an emailed OTP, which is stored hashed and expires after 10 minutes
 
 ### API Security
 
-- CORS enabled for cross-origin requests
+- Security headers from Helmet
+- CORS for the one origin in `CORS_ORIGIN`
 - Rate limiting to prevent abuse
-- Input validation and sanitization
-- Environment variable protection
+- JSON bodies up to 10 kb
+- Input validation; the sign-in fields are turned into text, which blocks MongoDB operator injection
 
 ## 📧 Email Service
 
-The server includes email functionality for:
-
-- User registration confirmation
-- Password reset links
-- OTP verification
-- Placement notifications
-
-Configure your email service in the `.env` file.
+The server sends one kind of email, the OTP for a password reset. It goes out through the Gmail account in `EMAIL_ID` and `EMAIL_PASSWORD`.
 
 ## 📊 Logging
 
 Winston logging system captures:
 
-- Server startup and shutdown
+- Server startup
 - Database connections
-- API requests and responses
-- Error tracking and debugging
-- Performance metrics
+- Sign-ups, sign-ins and failed or forbidden attempts
+- Changes to users, companies and experiences
+- Errors
 
 Logs are written to:
 
-- `combined.log` - All log levels
-- Console output in development
+- `server/logs/<date>-combined.log` - One file per day, kept for 14 days
+- Console output
+
+`LOG_LEVEL` sets the level. The default is `info`, in production `warn`.
 
 ## 🔧 Database Configuration
 
 ### MongoDB Atlas (Primary)
 
-- Cloud-hosted MongoDB service
-- Automatic scaling and backups
-- Global cluster distribution
+- `DB_CONNECTION_STRING`, tried first. It can also name a local replica set
 
 ### Local MongoDB (Fallback)
 
-- Local development database
-- Automatic fallback if Atlas fails
-- Connection retry logic
+- `LOCAL_DB_CONNECTION_STRING`, tried when the primary cannot be reached
+- Without any database the API still starts, and `/health` shows the state
+- After a lost connection the server tries again after 5 seconds
 
 ## 🚦 Rate Limiting
 
-API endpoints are protected with rate limiting:
+API endpoints are protected with rate limiting per IP address. The routes of one row are counted together:
 
-- Default: 100 requests per 15 minutes
-- Configurable per endpoint
-- IP-based tracking
+| Routes                                                           | Limit                      |
+| ---------------------------------------------------------------- | -------------------------- |
+| Everything except `/health`                                      | 300 requests per 5 minutes |
+| Most write routes                                                | 100 requests per 5 minutes |
+| `/auth/signup`, `/auth/login`                                    | 10 requests per 15 minutes |
+| `/auth/verify-email`, `/auth/verify-otp`, `/auth/reset-password` | 5 requests per 15 minutes  |
+
+Behind a reverse proxy, set `TRUST_PROXY` to the number of proxies. Otherwise all clients share one limit.
 
 ## 🧪 Testing
 
-### Statistics Testing
+### Server Tests
 
 ```bash
-npm run test:stats
+pnpm --filter server test
 ```
 
-Runs comprehensive tests for the statistics system.
+Runs the Vitest and Supertest suite against an in-memory MongoDB replica set. The first run downloads a `mongod` binary. `pnpm check` runs it together
+with the format check, the type checks and the client tests.
 
 ### Database Seeding
 
 ```bash
-npm run seed
+pnpm seed
 ```
 
 Populates the database with sample data for development.
@@ -341,84 +291,64 @@ Comprehensive error handling includes:
 - Centralized error middleware
 - Structured error responses
 - Logging of all errors
-- Graceful degradation
 
 ## 📈 Performance
 
-Optimizations include:
-
-- Database connection pooling
-- Efficient query design
-- Response caching strategies
-- Compression middleware
+- Database connection pooling, up to 10 connections
+- List routes read plain objects instead of full Mongoose documents
 
 ## 🤝 Contributing
 
-1. Fork the repository
-2. Create a feature branch
-3. Follow coding standards
-4. Add comprehensive tests
-5. Submit a pull request
-
-### Coding Standards
-
-- Use consistent indentation
-- Follow ESLint configuration
-- Write descriptive commit messages
-- Document new functions
-- Add error handling
+See [CONTRIBUTING.md](../CONTRIBUTING.md) for the workflow and the coding standards.
 
 ## 📝 Environment Variables
 
-| Variable                     | Description            | Default     |
-| ---------------------------- | ---------------------- | ----------- |
-| `PORT`                       | Server port            | 5000        |
-| `DB_CONNECTION_STRING`       | MongoDB Atlas URI      | -           |
-| `LOCAL_DB_CONNECTION_STRING` | Local MongoDB URI      | -           |
-| `JWT_SECRET`                 | JWT signing secret     | -           |
-| `JWT_EXPIRES_IN`             | Token expiration       | 24h         |
-| `EMAIL_USER`                 | Email service user     | -           |
-| `EMAIL_PASS`                 | Email service password | -           |
-| `NODE_ENV`                   | Environment mode       | development |
+| Variable                     | Description                                                          | Default                                   |
+| ---------------------------- | -------------------------------------------------------------------- | ----------------------------------------- |
+| `DB_CONNECTION_STRING`       | Primary MongoDB URI                                                  | required                                  |
+| `JWT_SECRET`                 | JWT signing secret                                                   | required                                  |
+| `JWT_SALT_ROUNDS`            | bcrypt cost for password hashes                                      | required                                  |
+| `LOCAL_DB_CONNECTION_STRING` | Fallback MongoDB URI                                                 | `mongodb://localhost:27017/mca-placement` |
+| `EMAIL_ID`                   | Gmail address that sends the OTP emails                              | -                                         |
+| `EMAIL_PASSWORD`             | Its app password                                                     | -                                         |
+| `PORT`                       | Server port                                                          | 5000                                      |
+| `CORS_ORIGIN`                | Allowed browser origin                                               | `http://localhost:3000`                   |
+| `LOG_LEVEL`                  | Winston log level                                                    | `info`, in production `warn`              |
+| `TRUST_PROXY`                | Number of reverse proxies in front of the server                     | -                                         |
+| `NODE_ENV`                   | `production` raises the log level, `test` switches rate limiting off | -                                         |
 
 ## 🐳 Docker Support
 
-Create a `Dockerfile` for containerization:
-
-```dockerfile
-FROM node:16-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
-COPY . .
-EXPOSE 5000
-CMD ["npm", "start"]
-```
+`docker compose up -d` at the root starts the local MongoDB replica set. There is no image for the server.
 
 ## 📋 API Response Format
 
 ### Success Response
 
+A single record comes back as it is, and a list under its name (`{ "companies": [...] }`). A change answers with the saved record, a message or both:
+
 ```json
 {
-	"success": true,
-	"data": {
-		// Response data
-	},
-	"message": "Operation successful"
+	"message": "Company of Asha updated successfully"
+}
+```
+
+The authentication routes answer with a list of messages, and `POST /auth/login` adds the token in `data.token`:
+
+```json
+{
+	"data": { "token": "<token>" },
+	"messages": ["Login successful"]
 }
 ```
 
 ### Error Response
 
+The HTTP status says what kind of error it is, and the body lists the reasons:
+
 ```json
 {
-	"success": false,
-	"error": {
-		"message": "Error description",
-		"code": "ERROR_CODE",
-		"details": {}
-	}
+	"errors": ["Company not found"]
 }
 ```
 
@@ -433,11 +363,10 @@ CMD ["npm", "start"]
 
 The stats system provides:
 
-- Placement overview metrics
+- CTC metrics
 - Company-wise analytics
-- Student performance data
-- Trend analysis
-- Real-time dashboard data
+- Student placement data
+- A summary for the home page
 
 ## 🛡️ Security Best Practices
 
@@ -452,11 +381,10 @@ The stats system provides:
 
 For backend-related issues:
 
-1. Check server logs in `combined.log`
+1. Check the newest file in `server/logs/`
 2. Verify environment configuration
-3. Test database connectivity
-4. Review API documentation
-5. Contact the development team
+3. Test database connectivity with `/health`
+4. Open an issue on [GitHub](https://github.com/MCA-NITW/placemento/issues)
 
 ---
 

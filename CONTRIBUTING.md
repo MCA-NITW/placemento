@@ -38,9 +38,9 @@ We welcome contributions to Placemento! This guide will help you understand how 
 
 ### Prerequisites
 
-- Node.js v20.0.0 or higher
-- npm v10.0.0 or higher
-- MongoDB (local installation or MongoDB Atlas account)
+- Node.js 22 or 24
+- pnpm 12 (`corepack enable` picks up the version pinned in `package.json`)
+- MongoDB (Docker, a local replica set or MongoDB Atlas). Not needed for `pnpm demo`
 - Git for version control
 
 ### Installation Steps
@@ -55,15 +55,18 @@ We welcome contributions to Placemento! This guide will help you understand how 
 2. **Install dependencies**:
 
    ```bash
-   npm run install-deps
+   pnpm install
    ```
 
-3. **Set up environment variables**: Create `.env` file in the server directory with required variables
+3. **Set up environment variables**: Create `server/.env`; the [README](README.md#install-and-run) lists the variables
 
 4. **Start development servers**:
+
    ```bash
-   npm run start
+   pnpm dev
    ```
+
+To try the app without a database or a `.env` file, skip step 3 and run `pnpm demo` instead.
 
 ## 🎯 Coding Standards
 
@@ -72,7 +75,7 @@ We welcome contributions to Placemento! This guide will help you understand how 
 - **Code Formatting**: Use Prettier for consistent code formatting
 
   ```bash
-  npm run format
+  pnpm format
   ```
 
 - **Commit Messages**: Write clear, descriptive commit messages
@@ -90,25 +93,22 @@ We welcome contributions to Placemento! This guide will help you understand how 
 
 - **Component Structure**: Use functional components with hooks
 - **File Naming**: Use PascalCase for components, camelCase for utilities
-- **CSS**: Use CSS modules or styled-components for component styling
-- **State Management**: Use React hooks for local state, Context API for global state
-- **Props Validation**: Always use PropTypes for component props
+- **CSS**: Use the variables and classes in `client/src/index.css`, and inline styles for what one component needs
+- **State Management**: Use React hooks for local state; there is no global store
+- **Props**: Type component props with a TypeScript interface
 
 Example component structure:
 
-```jsx
-import PropTypes from 'prop-types';
-import './ComponentName.css';
+```tsx
+interface Props {
+	prop1: string;
+	prop2?: number;
+}
 
-const ComponentName = ({ prop1, prop2 }) => {
+const ComponentName = ({ prop1, prop2 }: Props) => {
 	// Component logic here
 
-	return <div className="component-name">{/* JSX content */}</div>;
-};
-
-ComponentName.propTypes = {
-	prop1: PropTypes.string.isRequired,
-	prop2: PropTypes.number
+	return <div style={{ color: 'var(--text)' }}>{/* JSX content */}</div>;
 };
 
 export default ComponentName;
@@ -124,21 +124,27 @@ export default ComponentName;
 
 Example API endpoint:
 
-```javascript
-const methodName = async (req, res) => {
+```typescript
+export const methodName = async (req: Request, res: Response): Promise<void> => {
 	try {
 		// Validate inputs
-		const { error } = validateSchema(req.body);
-		if (error) return res.status(400).json({ message: error.details[0].message });
+		if (!isValidObjectId(req.params.id)) {
+			res.status(400).json({ errors: ['Invalid ID'] });
+			return;
+		}
 
 		// Business logic
-		const result = await Model.findOne({ _id: req.params.id });
+		const result = await Model.findById(req.params.id).lean();
+		if (!result) {
+			res.status(404).json({ errors: ['Not found'] });
+			return;
+		}
 
 		// Response
-		res.status(200).json({ data: result });
-	} catch (error) {
-		logger.error('Error in methodName:', error);
-		res.status(500).json({ message: 'Internal server error' });
+		res.status(200).json(result);
+	} catch (error: any) {
+		logger.error(`methodName: ${error.message}`);
+		res.status(500).json({ errors: ['Internal server error'] });
 	}
 };
 ```
@@ -176,21 +182,28 @@ pnpm test:server
 client/src/
 ├── api/              # API service layer
 ├── components/       # Reusable React components
+├── constants/        # Options for the forms
 ├── pages/            # Main application pages
+├── types/            # Shared TypeScript types
 ├── utils/            # Utility functions
-└── App.jsx           # Main App component
+├── App.tsx           # Main App component and routes
+├── index.css         # Global styles and variables
+└── main.tsx          # Entry point
 ```
 
 ### Backend Structure
 
 ```
-server/
+server/src/
 ├── controllers/      # Route controllers
 ├── middleware/       # Custom middleware
-├── models/          # MongoDB data models
-├── routes/          # API route definitions
-├── utils/           # Backend utilities
-└── index.js         # Server entry point
+├── models/           # MongoDB data models
+├── routes/           # API route definitions
+├── seed/             # Demo data
+├── types/            # Shared TypeScript types
+├── utils/            # Backend utilities
+├── app.ts            # Express app: middleware and routes
+└── index.ts          # Server entry point
 ```
 
 ## 🔍 Code Review Process
@@ -240,10 +253,9 @@ For new features, please provide:
 
 ### Learning Resources
 
-- [React Documentation](https://reactjs.org/docs)
+- [React Documentation](https://react.dev/learn)
 - [Node.js Best Practices](https://github.com/goldbergyoni/nodebestpractices)
 - [MongoDB University](https://university.mongodb.com/)
-- [AG Grid Documentation](https://www.ag-grid.com/documentation)
 
 ### Development Tools
 
@@ -264,8 +276,7 @@ Contributors will be recognized in:
 
 If you need help:
 
-- **GitHub Issues**: For bugs and feature requests
-- **GitHub Discussions**: For questions and general discussion
+- **GitHub Issues**: For bugs, feature requests and questions
 - **Code Review**: For feedback on your contributions
 
 ## 📄 License

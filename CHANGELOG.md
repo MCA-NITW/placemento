@@ -13,6 +13,12 @@
   7.10.1) for the server tests and `pnpm demo`. The demo now runs MongoDB 8.3 and downloads that binary once.
 - es-toolkit 1.54.0, parse5 8.1.1 and semver 6.3.2 and 7.8.6, each patched for its own advisory.
 
+### Docs
+
+- `server/README.md` describes the TypeScript server: pnpm, the variables it reads, every route with the roles it accepts, the rate limits, the logs
+  and the shape of the answers. It still described the older JavaScript server.
+- `CONTRIBUTING.md` and `.github/GITHUB_ACTIONS_SETUP.md` name commands, paths and checks that exist.
+
 ## [3.1.5] - 2026-11-26
 
 ### Changed
