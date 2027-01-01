@@ -13,6 +13,10 @@
 - Signup accepts exactly one `@student.nitw.ac.in` address; a second address in front of it used to pass.
 - The MongoDB in `docker-compose.yml`, which has no password, is published on `127.0.0.1` only.
 
+### Fixed
+
+- OTP mails are sent from the account's own address. nodemailer 11 refuses a sender that is only a name.
+
 ### CI
 
 - `ci.yml` and `release.yml` run with a read-only token, and only the job that creates the GitHub Release may write. `release.yml` passes the version
