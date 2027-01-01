@@ -128,7 +128,7 @@ placemento/
 | MongoDB + Mongoose                 | Company and student records are nested documents (CTC breakup, cutoffs, academic blocks) that change often                  |
 | Transactions for placement updates | A student and two company documents must change together or not at all                                                      |
 | JWT re-validated against the DB    | Revoking verification or deleting a user takes effect on the next request, not when the token expires                       |
-| Hashed, TTL-indexed OTPs           | OTPs are bcrypt-hashed at rest and MongoDB deletes them after 10 minutes                                                    |
+| Hashed, TTL-indexed OTPs           | OTPs are bcrypt-hashed at rest, stop working after five tries, and MongoDB deletes them after 10 minutes                    |
 | String coercion on auth inputs     | Blocks NoSQL operator injection such as `{ "email": { "$gt": "" } }`                                                        |
 | One answer for unknown email       | Login and password reset reply the same way whether or not an email is registered, so they cannot be used to list the batch |
 | Rate limit before auth             | The app-wide limiter runs before `authenticateUser`, so even rejected tokens cannot hammer the per-request DB lookup        |
@@ -203,9 +203,9 @@ point it at a real batch.
 
 ## Testing and CI
 
-- **Server**: 44 Vitest + Supertest tests covering signup, login, account-enumeration resistance, privilege-escalation attempts, token expiry, company
-  CRUD permissions, experience ownership and demo-data consistency (every demo login works, every placed student meets the company cutoff and appears
-  in its selection list), run against an in-memory MongoDB replica set
+- **Server**: 52 Vitest + Supertest tests covering signup, login, password reset, account-enumeration resistance, privilege-escalation attempts, token
+  expiry, company CRUD permissions, experience ownership and demo-data consistency (every demo login works, every placed student meets the company
+  cutoff and appears in its selection list), run against an in-memory MongoDB replica set
 - **Client**: 27 Vitest + Testing Library tests for components and form validation
 - **CI** (`.github/workflows/ci.yml`): `pnpm check`, the client build and a security scan on every push and PR
 - **CodeQL** on push, on PRs and weekly; **Renovate** keeps dependencies current
@@ -224,7 +224,7 @@ This project is licensed under the **GPL-3.0 License**. See the [LICENSE](LICENS
 
 - **Project Repository**: [MCA-NITW/placemento](https://github.com/MCA-NITW/placemento)
 - **Issues & Bug Reports**: [GitHub Issues](https://github.com/MCA-NITW/placemento/issues)
-- **Institution**: [NIT Warangal - MCA Department](https://www.nitw.ac.in/department/mca)
+- **Institution**: [NIT Warangal - MCA Department](https://www.nitw.ac.in/cse)
 
 ## Development Team
 

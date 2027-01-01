@@ -10,8 +10,8 @@ subtitle:
 kind: er
 layout: { spacing: compact }
 # Columns are trimmed to the keys, the values that link documents and the ones that say what a
-# document is. Left out: User password, backlogs, totalGapInAcademics and the rest of the placedAt
-# copy; Company interviewShortlist, selected, dateOfOffer, profile, ctcBreakup and bond; Experience
+# document is. Left out: User password, passwordChangedAt, backlogs, totalGapInAcademics and the rest
+# of the placedAt copy; Otp attempts; Company interviewShortlist, selected, dateOfOffer, profile, ctcBreakup and bond; Experience
 # interviewProcess, tips, likes, likedBy, isVerified and helpfulCount; the createdAt / updatedAt
 # timestamps. Experience.companyName is typed by the student, so it is not a link to Company.
 
@@ -33,7 +33,7 @@ nodes:
   user:
     label: User
     note: users collection
-    evidence: server/src/models/User.ts:61#User
+    evidence: server/src/models/User.ts:62#User
     # The placement rows first: both Company lines then reach User in the order they leave
     # Company, so they do not cross.
     fields:
@@ -63,7 +63,7 @@ nodes:
   otp:
     label: Otp
     note: otps collection
-    evidence: server/src/models/Otp.ts:15#Otp
+    evidence: server/src/models/Otp.ts:16#Otp
     fields:
       - _id ObjectId pk
       - email String fk
@@ -78,13 +78,13 @@ edges:
       card: '0..1:0..n'
       from_field: _id
       to_field: placedAt.companyId
-      evidence: server/src/controllers/userController.ts:279#companyId
+      evidence: server/src/controllers/userController.ts:287#companyId
   - company -- user:
       label: selects
       card: '0..1:0..n'
       from_field: selectedStudentsRollNo
       to_field: rollNo
-      evidence: server/src/controllers/userController.ts:289#selectedStudentsRollNo
+      evidence: server/src/controllers/userController.ts:297#selectedStudentsRollNo
   # postAddExperience copies rollNo, name and batch from the signed-in user.
   - user -- experience:
       label: writes
@@ -98,7 +98,7 @@ edges:
       card: '1:0..1'
       from_field: email
       to_field: email
-      evidence: server/src/controllers/authController.ts:144#Otp
+      evidence: server/src/controllers/authController.ts:42#Otp
 </orrery:spec></metadata>
 <title id="data-model-light-sdw-title">Placemento data model</title>
 <desc id="data-model-light-sdw-desc">Placemento data model. 4 components. Connections: Company to User (places); Company to User (selects); User to Experience (writes); User to Otp (requests).</desc>

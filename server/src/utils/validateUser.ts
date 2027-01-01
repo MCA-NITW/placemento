@@ -11,7 +11,7 @@ const validateFields = (user: Record<string, unknown>): string[] => {
 
 	const validationRules: ValidationRule[] = [
 		{ field: 'name', message: 'Name is required.' },
-		{ field: 'email', message: 'Enter a valid NITW email.', regex: /@student\.nitw\.ac\.in$/ },
+		{ field: 'email', message: 'Enter a valid NITW email.', regex: /^[\w.+-]+@student\.nitw\.ac\.in$/ },
 		{
 			field: 'password',
 			message: 'Password must be at least 6 characters long and contain at least one uppercase, one lowercase, and one numeric character.',

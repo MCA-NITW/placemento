@@ -165,6 +165,10 @@ export const verify = async (req: Request, res: Response): Promise<void> => {
 			res.status(404).json({ errors: ['User not found'] });
 			return;
 		}
+		if (user.role === 'admin' && authUser.role !== 'admin') {
+			res.status(403).json({ errors: ['Forbidden: only an admin can unverify an admin'] });
+			return;
+		}
 
 		const updatedUser = await User.findByIdAndUpdate(req.params.id, { isVerified: !user.isVerified }, { returnDocument: 'after' });
 		logger.info(`User ${updatedUser!.isVerified ? 'verified' : 'unverified'}: ${sanitizeForLog(updatedUser!.name)}`);
@@ -212,6 +216,10 @@ export const deleteUser = async (req: Request, res: Response): Promise<void> => 
 		const authUser = (req as unknown as AuthRequest).user;
 		if (req.params.id === String(authUser._id)) {
 			res.status(400).json({ errors: ['You cannot delete your own account'] });
+			return;
+		}
+		if (authUser.role !== 'admin' && (await User.exists({ _id: req.params.id, role: 'admin' }))) {
+			res.status(403).json({ errors: ['Forbidden: only an admin can delete an admin'] });
 			return;
 		}
 		const deletedUser = await User.findByIdAndDelete(req.params.id);
@@ -359,6 +367,7 @@ export const changePassword = async (req: Request, res: Response): Promise<void>
 		}
 
 		user.password = await bcrypt.hash(newPassword, Number(process.env.JWT_SALT_ROUNDS));
+		user.passwordChangedAt = new Date();
 		await user.save();
 		logger.info(`Password changed for ${sanitizeForLog(user.email)}`);
 		res.status(200).json({ message: 'Password changed successfully' });

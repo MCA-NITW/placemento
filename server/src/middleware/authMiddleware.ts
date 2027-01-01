@@ -7,6 +7,7 @@ import logger, { sanitizeForLog } from '../utils/logger';
 interface JwtPayload {
 	id: string;
 	role: UserRole;
+	iat: number;
 }
 
 export const authenticateUser = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -20,13 +21,18 @@ export const authenticateUser = async (req: Request, res: Response, next: NextFu
 		// jwt.verify already checks expiration — no manual check needed
 		const decoded = jwt.verify(token, process.env.JWT_SECRET!) as JwtPayload;
 
-		const user = await User.findById(decoded.id);
+		const user = await User.findById(decoded.id).select('+passwordChangedAt');
 		if (!user) {
 			res.status(401).json({ errors: ['User not found'] });
 			return;
 		}
 		if (!user.isVerified) {
 			res.status(401).json({ errors: ['Account not verified. Contact admin.'] });
+			return;
+		}
+		// A password change or reset ends the sessions from before it. iat counts whole seconds.
+		if (user.passwordChangedAt && decoded.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+			res.status(401).json({ errors: ['Session ended. Please sign in again.'] });
 			return;
 		}
 

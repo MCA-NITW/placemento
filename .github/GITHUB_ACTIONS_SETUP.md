@@ -9,7 +9,8 @@
 
 ### 2. Repository Settings → Actions → Workflow permissions
 
-- ✅ **Read and write permissions**: `release.yml` creates the GitHub Release with the default token
+- ✅ **Read repository contents and packages permissions**: a job that needs more asks for it, such as the one in `release.yml` that creates the
+  GitHub Release
 - Leave **Allow GitHub Actions to create and approve pull requests** off; no workflow needs it
 
 ### 3. Branch Protection Rules (Recommended)
@@ -65,7 +66,7 @@ gh api repos/MCA-NITW/placemento/actions/permissions \
 # Set workflow permissions
 gh api repos/MCA-NITW/placemento/actions/permissions/workflow \
   --method PUT \
-  --field default_workflow_permissions=write \
+  --field default_workflow_permissions=read \
   --field can_approve_pull_request_reviews=false
 ```
 
@@ -91,7 +92,7 @@ gh api repos/MCA-NITW/placemento/actions/permissions/workflow \
 
 ### Common Issues:
 
-1. **"Resource not accessible by integration"** → Enable "Read and write permissions" in Actions settings
+1. **"Resource not accessible by integration"** → Add the missing permission to the `permissions:` of that job
 
 2. **"Bad credentials"** → Check if GITHUB_TOKEN is properly referenced
 

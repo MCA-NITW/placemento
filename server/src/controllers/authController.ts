@@ -12,8 +12,11 @@ const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{6,}$/;
 
 const INVALID_CREDENTIALS = 'Invalid email or password';
 const OTP_SENT = 'If an account exists for this email, an OTP has been sent to it';
+const INVALID_OTP = 'Incorrect or expired OTP. Request a new one.';
+const OTP_MAX_ATTEMPTS = 5;
 // Compared against when the email is unknown, so both paths cost one bcrypt check
 const DUMMY_HASH = bcrypt.hashSync('placemento-no-such-user', 10);
+const DUMMY_OTP_HASH = bcrypt.hashSync('placemento-no-such-otp', 8);
 
 // Coerce request body fields to primitive strings before they flow into
 // Mongoose queries. Blocks NoSQL operator-injection payloads like
@@ -28,6 +31,38 @@ const transporter = nodemailer.createTransport({
 	},
 	secure: true
 });
+
+const issueOtp = async (email: string): Promise<void> => {
+	// Delete any existing OTP for this email
+	await Otp.deleteMany({ email });
+
+	const otp = crypto.randomInt(100000, 999999);
+	// Hash OTP before storing
+	const hashedOtp = await bcrypt.hash(String(otp), 8);
+	await new Otp({ email, otp: hashedOtp }).save();
+
+	logger.info(`OTP generated for ${sanitizeForLog(email)}`);
+
+	await transporter.sendMail({
+		from: 'NITW Placement Portal',
+		to: email,
+		subject: 'OTP for Verification',
+		text: `Your OTP is: ${otp}\n\nUse it to verify your account within 10 minutes.`
+	});
+	logger.info(`Verification email sent to ${sanitizeForLog(email)}`);
+};
+
+// OTPs are only issued to registered emails, so callers give one answer for every false:
+// no OTP, an expired one, too many tries or a wrong code. Each try is counted before the
+// comparison, so guesses sent at the same time count too.
+const isOtpValid = async (email: string, otp: string): Promise<boolean> => {
+	const stored = await Otp.findOneAndUpdate(
+		{ email, createdAt: { $gt: new Date(Date.now() - 600000) }, attempts: { $lt: OTP_MAX_ATTEMPTS } },
+		{ $inc: { attempts: 1 } }
+	);
+	const match = await bcrypt.compare(otp, stored?.otp ?? DUMMY_OTP_HASH);
+	return stored !== null && match;
+};
 
 export const postSignup = async (req: Request, res: Response): Promise<void> => {
 	try {
@@ -128,30 +163,10 @@ export const postVerifyEmail = async (req: Request, res: Response): Promise<void
 			return;
 		}
 
-		// Same response whether or not the account exists (no user enumeration)
+		// Same response whether or not the account exists (no user enumeration). It does not
+		// wait for the mail, because a slow or failed send would give a registered email away.
 		const user = await User.findOne({ email });
-		if (!user) {
-			res.status(200).json({ messages: [OTP_SENT] });
-			return;
-		}
-
-		// Delete any existing OTP for this email
-		await Otp.deleteMany({ email });
-
-		const otp = crypto.randomInt(100000, 999999);
-		// Hash OTP before storing
-		const hashedOtp = await bcrypt.hash(String(otp), 8);
-		await new Otp({ email, otp: hashedOtp }).save();
-
-		logger.info(`OTP generated for ${sanitizeForLog(email)}`);
-
-		await transporter.sendMail({
-			from: 'NITW Placement Portal',
-			to: email,
-			subject: 'OTP for Verification',
-			text: `Your OTP is: ${otp}\n\nUse it to verify your account within 10 minutes.`
-		});
-		logger.info(`Verification email sent to ${sanitizeForLog(email)}`);
+		if (user) issueOtp(email).catch((error: Error) => logger.error(`OTP email error: ${error.message}`));
 		res.status(200).json({ messages: [OTP_SENT] });
 	} catch (error: any) {
 		logger.error(`Verify email error: ${error.message}`);
@@ -173,27 +188,9 @@ export const postVerifyOTP = async (req: Request, res: Response): Promise<void> 
 			return;
 		}
 
-		// No user lookup: OTPs are only issued to registered emails, so an unknown
-		// email gets the same "No OTP" answer as a registered one without a request
-		const existingOtp = await Otp.findOne({ email });
-		if (!existingOtp) {
-			res.status(400).json({ errors: ['No OTP generated. Request a new one.'] });
-			return;
-		}
-
-		// Check expiry (10 minutes)
-		const otpAge = Date.now() - new Date(existingOtp.createdAt).getTime();
-		if (otpAge > 600000) {
-			await Otp.deleteMany({ email });
-			res.status(401).json({ errors: ['OTP expired. Request a new one.'] });
-			return;
-		}
-
-		// Compare hashed OTP
-		const match = await bcrypt.compare(otp, existingOtp.otp);
-		if (!match) {
+		if (!(await isOtpValid(email, otp))) {
 			logger.warn(`Invalid OTP attempt for ${sanitizeForLog(email)}`);
-			res.status(401).json({ errors: ['Incorrect OTP'] });
+			res.status(400).json({ errors: [INVALID_OTP] });
 			return;
 		}
 
@@ -229,24 +226,9 @@ export const postResetPassword = async (req: Request, res: Response): Promise<vo
 			return;
 		}
 
-		const existing = await Otp.findOne({ email });
-		if (!existing) {
-			res.status(400).json({ errors: ['No OTP generated. Request a new one.'] });
-			return;
-		}
-
-		// Check expiry
-		const otpAge = Date.now() - new Date(existing.createdAt).getTime();
-		if (otpAge > 600000) {
-			await Otp.deleteMany({ email });
-			res.status(401).json({ errors: ['OTP expired. Request a new one.'] });
-			return;
-		}
-
-		const match = await bcrypt.compare(otp, existing.otp);
-		if (!match) {
+		if (!(await isOtpValid(email, otp))) {
 			logger.warn(`Invalid OTP in password reset for ${sanitizeForLog(email)}`);
-			res.status(401).json({ errors: ['Incorrect OTP'] });
+			res.status(400).json({ errors: [INVALID_OTP] });
 			return;
 		}
 
@@ -258,6 +240,7 @@ export const postResetPassword = async (req: Request, res: Response): Promise<vo
 		}
 
 		user.password = await bcrypt.hash(newPassword, Number(process.env.JWT_SALT_ROUNDS));
+		user.passwordChangedAt = new Date();
 		await user.save();
 		await Otp.deleteMany({ email });
 
