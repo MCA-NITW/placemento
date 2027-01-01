@@ -39,7 +39,7 @@ nodes:
     label: JWT and role checks
     note: authenticateUser, checkUserRole
     in: api
-    evidence: server/src/middleware/authMiddleware.ts:12#authenticateUser
+    evidence: server/src/middleware/authMiddleware.ts:13#authenticateUser
   routes:
     icon: tabler:api
     label: Resource routes
@@ -56,7 +56,7 @@ nodes:
     label: Gmail SMTP
     note: Nodemailer
     align: mongo
-    evidence: server/src/controllers/authController.ts:23#createTransport
+    evidence: server/src/controllers/authController.ts:30#createTransport
 
 edges:
   - people -> spa
@@ -64,4 +64,4 @@ edges:
   - guard -> auth
   - guard -> jwt -> routes
   - api -> mongo: Mongoose
-  - auth -> gmail: { label: OTP email, evidence: server/src/controllers/authController.ts:148#sendMail }
+  - auth -> gmail: { label: OTP email, evidence: server/src/controllers/authController.ts:50#sendMail }

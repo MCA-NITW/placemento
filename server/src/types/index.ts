@@ -23,6 +23,7 @@ export interface IUser extends Document {
 	name: string;
 	email: string;
 	password: string;
+	passwordChangedAt?: Date;
 	rollNo: string;
 	batch: number;
 	role: 'student' | 'placementCoordinator' | 'admin';
@@ -98,6 +99,7 @@ export interface IOtp extends Document {
 	_id: Types.ObjectId;
 	email: string;
 	otp: string;
+	attempts: number;
 	createdAt: Date;
 }
 

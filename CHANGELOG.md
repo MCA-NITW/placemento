@@ -1,5 +1,31 @@
 # Changelog
 
+## [3.1.7] - 2027-01-01
+
+### Security
+
+- A password reset OTP is eight random letters and digits instead of six digits, and stops working after five tries. Capital and small letters both
+  work.
+- The password reset routes give one answer for a wrong, expired, used up or never requested OTP (`400 Incorrect or expired OTP`), and
+  `/auth/verify-email` answers before the mail is sent. Neither shows whether an email is registered.
+- A password change or reset signs out every session from before it.
+- Only an admin can delete or unverify an admin account. Coordinators still manage everyone else.
+- Signup accepts exactly one `@student.nitw.ac.in` address; a second address in front of it used to pass.
+- The MongoDB in `docker-compose.yml`, which has no password, is published on `127.0.0.1` only.
+
+### Fixed
+
+- OTP mails are sent from the account's own address. nodemailer 11 refuses a sender that is only a name.
+
+### CI
+
+- `ci.yml` and `release.yml` run with a read-only token, and only the job that creates the GitHub Release may write. `release.yml` passes the version
+  through environment variables instead of writing it into the shell script.
+
+### Docs
+
+- The department link in the README opens the page that describes the MCA programme; the old address is gone.
+
 ## [3.1.6] - 2026-12-29
 
 ### Fixed

@@ -40,7 +40,7 @@ nodes:
     label: JWT and role checks
     note: authenticateUser, checkUserRole
     in: api
-    evidence: server/src/middleware/authMiddleware.ts:12#authenticateUser
+    evidence: server/src/middleware/authMiddleware.ts:13#authenticateUser
   routes:
     icon: tabler:api
     label: Resource routes
@@ -57,7 +57,7 @@ nodes:
     label: Gmail SMTP
     note: Nodemailer
     align: mongo
-    evidence: server/src/controllers/authController.ts:23#createTransport
+    evidence: server/src/controllers/authController.ts:30#createTransport
 
 edges:
   - people -> spa
@@ -65,7 +65,7 @@ edges:
   - guard -> auth
   - guard -> jwt -> routes
   - api -> mongo: Mongoose
-  - auth -> gmail: { label: OTP email, evidence: server/src/controllers/authController.ts:148#sendMail }
+  - auth -> gmail: { label: OTP email, evidence: server/src/controllers/authController.ts:50#sendMail }
 </orrery:spec></metadata>
 <title id="architecture-dark-sdw-title">Placemento architecture</title>
 <desc id="architecture-dark-sdw-desc">Placemento architecture. 8 components in 1 groups. Connections: Students, coordinators, admins to React 19 SPA; React 19 SPA to Helmet, CORS, rate limit (Bearer JWT); Helmet, CORS, rate limit to Auth routes; Helmet, CORS, rate limit to JWT and role checks; JWT and role checks to Resource routes; Express 5 API (server/) to MongoDB (Mongoose); Auth routes to Gmail SMTP (OTP email).</desc>

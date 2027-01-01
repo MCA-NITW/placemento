@@ -10,6 +10,7 @@ const userSchema = new Schema<IUser>(
 			unique: true
 		},
 		password: { type: String, required: true },
+		passwordChangedAt: { type: Date, select: false },
 		rollNo: {
 			type: String,
 			required: true,

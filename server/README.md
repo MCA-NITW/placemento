@@ -150,11 +150,11 @@ Apart from the authentication routes and `/health`, a request needs an `Authoriz
 - `GET /users/view/:id` - One user; students only themselves
 - `PUT /users/update/:id` - Update academic scores and job location; students only their own
 - `PUT /users/change-password` - Change your own password
-- `PUT /users/verify/:id` - Verify a user, or take the verification back (staff)
+- `PUT /users/verify/:id` - Verify a user, or take the verification back (staff; for an admin account only an admin)
 - `PUT /users/role/:id` - Change a user's role (admin)
 - `PUT /users/company/:id` - Set the company a student is placed at (staff)
 - `PUT /users/companyLocation/:id` - Set the job location; students only their own
-- `DELETE /users/delete/:id` - Delete a user (staff)
+- `DELETE /users/delete/:id` - Delete a user (staff; an admin account only by an admin)
 
 ### Company Routes (`/companies`)
 
@@ -196,20 +196,21 @@ values (roll number, company id, email), not Mongoose refs.
   `placedAt`
 - **Company** - name, status, type of offer, profile, CTC and its breakup, bond, cutoffs, locations and the roll numbers of the selected students
 - **Experience** - company name, author, content, tags, rating, difficulty, interview process, tips and comments
-- **Otp** - email and the hashed code; MongoDB deletes it after 10 minutes
+- **Otp** - email, the hashed code and the number of tries; MongoDB deletes it after 10 minutes
 
 ## 🔐 Authentication & Security
 
 ### JWT Authentication
 
-- Tokens expire after 7 days
+- Tokens expire after 7 days, and a password change or reset ends the ones from before it
 - Middleware validates tokens on protected routes and rejects deleted or unverified accounts
 
 ### Password Security
 
 - bcrypt hashing with the cost in `JWT_SALT_ROUNDS`
 - At least 6 characters with an uppercase letter, a lowercase letter and a number
-- Reset by an emailed OTP, which is stored hashed and expires after 10 minutes
+- Reset by an emailed OTP of eight letters and digits (never 0, O, 1, I or L; capital or small does not matter), which is stored hashed and stops
+  working after 10 minutes or five tries
 
 ### API Security
 
@@ -319,7 +320,8 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md) for the workflow and the coding standa
 
 ## 🐳 Docker Support
 
-`docker compose up -d` at the root starts the local MongoDB replica set. There is no image for the server.
+`docker compose up -d` at the root starts the local MongoDB replica set. It has no password and answers only on this computer. There is no image for
+the server.
 
 ## 📋 API Response Format
 

@@ -1,11 +1,14 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import app from '../src/app';
 import Otp from '../src/models/Otp';
 import User from '../src/models/User';
 import { sanitizeForLog } from '../src/utils/logger';
+
+const sendMail = vi.hoisted(() => vi.fn().mockResolvedValue({}));
+vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail }) } }));
 
 const validUser = {
 	name: 'Test User',
@@ -62,6 +65,15 @@ describe('POST /auth/signup', () => {
 
 		expect(res.status).toBe(400);
 		expect(res.body.errors).toBeDefined();
+	});
+
+	it('should reject a second address in front of the NITW one', async () => {
+		const res = await request(app)
+			.post('/auth/signup')
+			.send({ ...validUser, email: 'outsider@example.com,test@student.nitw.ac.in' });
+
+		expect(res.status).toBe(400);
+		expect(await User.countDocuments()).toBe(0);
 	});
 
 	it('should hash the password', async () => {
@@ -162,6 +174,64 @@ describe('OTP endpoints do not enumerate accounts', () => {
 		expect(verify.status).toBe(400);
 		expect(reset.status).toBe(400);
 		expect(verify.body.errors).toEqual(reset.body.errors);
+	});
+
+	it('verify-email answers a registered email like an unknown one, also when the mail cannot be sent', async () => {
+		await request(app).post('/auth/signup').send(validUser);
+		sendMail.mockRejectedValueOnce(new Error('SMTP down'));
+
+		const registered = await request(app).post('/auth/verify-email').send({ email: validUser.email });
+		const unknown = await request(app).post('/auth/verify-email').send({ email: 'nobody@student.nitw.ac.in' });
+
+		expect(registered.status).toBe(200);
+		expect(registered.body).toEqual(unknown.body);
+		await vi.waitFor(() => expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: validUser.email })));
+	});
+
+	it('verify-otp answers a wrong code like an unknown email', async () => {
+		await new Otp({ email: validUser.email, otp: await bcrypt.hash('123456', 4) }).save();
+
+		const wrong = await request(app).post('/auth/verify-otp').send({ email: validUser.email, otp: '654321' });
+		const unknown = await request(app).post('/auth/verify-otp').send({ email: 'nobody@student.nitw.ac.in', otp: '654321' });
+
+		expect(wrong.status).toBe(unknown.status);
+		expect(wrong.body).toEqual(unknown.body);
+	});
+});
+
+describe('Password reset', () => {
+	it('sets the new password with the emailed OTP and ends the sessions from before', async () => {
+		await request(app).post('/auth/signup').send(validUser);
+		const user = await User.findOneAndUpdate({ email: validUser.email }, { isVerified: true });
+		const iat = Math.floor(Date.now() / 1000) - 60;
+		const oldToken = jwt.sign({ id: user!._id, role: 'student', iat }, process.env.JWT_SECRET!, { expiresIn: '7d' });
+		sendMail.mockClear();
+		await request(app).post('/auth/verify-email').send({ email: validUser.email });
+		await vi.waitFor(() => expect(sendMail).toHaveBeenCalledOnce());
+		const otp = /OTP is: (\S+)/.exec(sendMail.mock.calls[0][0].text)![1];
+		expect(otp).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
+		const typed = ` ${otp.toLowerCase()} `;
+
+		const before = await request(app).get('/token-check').set('Authorization', `Bearer ${oldToken}`);
+		const wrong = await request(app).post('/auth/verify-otp').send({ email: validUser.email, otp: 'WRONG234' });
+		const verify = await request(app).post('/auth/verify-otp').send({ email: validUser.email, otp: typed });
+		const reset = await request(app).post('/auth/reset-password').send({ email: validUser.email, otp: typed, newPassword: 'NewPass1' });
+		const after = await request(app).get('/token-check').set('Authorization', `Bearer ${oldToken}`);
+
+		expect([before.status, wrong.status, verify.status, reset.status, after.status]).toEqual([200, 400, 200, 200, 401]);
+
+		const login = await request(app).post('/auth/login').send({ email: validUser.email, password: 'NewPass1' });
+		const fresh = await request(app).get('/token-check').set('Authorization', `Bearer ${login.body.data.token}`);
+		expect(fresh.status).toBe(200);
+	});
+
+	it('stops accepting an OTP after five wrong codes', async () => {
+		await new Otp({ email: validUser.email, otp: await bcrypt.hash('123456', 4) }).save();
+		for (let i = 0; i < 5; i++) await request(app).post('/auth/verify-otp').send({ email: validUser.email, otp: '000000' });
+
+		const res = await request(app).post('/auth/verify-otp').send({ email: validUser.email, otp: '123456' });
+
+		expect(res.status).toBe(400);
 	});
 });
 
