@@ -68,7 +68,17 @@ const ForgetPassword = () => {
 				confirmText={btns[step - 1]}
 			>
 				{step === 1 && <input style={inp} placeholder="Email (without domain)" value={email} onChange={(e) => setEmail(e.target.value)} />}
-				{step === 2 && <input style={inp} placeholder="Enter OTP" value={otp} onChange={(e) => setOtp(e.target.value)} />}
+				{step === 2 && (
+					<input
+						style={inp}
+						placeholder="Enter OTP"
+						autoCapitalize="characters"
+						autoCorrect="off"
+						spellCheck={false}
+						value={otp}
+						onChange={(e) => setOtp(e.target.value)}
+					/>
+				)}
 				{step === 3 && <input style={inp} type="password" placeholder="New Password" value={pw} onChange={(e) => setPw(e.target.value)} />}
 			</Modal>
 		</>

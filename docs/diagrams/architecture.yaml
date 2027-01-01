@@ -56,7 +56,7 @@ nodes:
     label: Gmail SMTP
     note: Nodemailer
     align: mongo
-    evidence: server/src/controllers/authController.ts:26#createTransport
+    evidence: server/src/controllers/authController.ts:30#createTransport
 
 edges:
   - people -> spa
@@ -64,4 +64,4 @@ edges:
   - guard -> auth
   - guard -> jwt -> routes
   - api -> mongo: Mongoose
-  - auth -> gmail: { label: OTP email, evidence: server/src/controllers/authController.ts:46#sendMail }
+  - auth -> gmail: { label: OTP email, evidence: server/src/controllers/authController.ts:50#sendMail }

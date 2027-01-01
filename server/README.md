@@ -209,7 +209,8 @@ values (roll number, company id, email), not Mongoose refs.
 
 - bcrypt hashing with the cost in `JWT_SALT_ROUNDS`
 - At least 6 characters with an uppercase letter, a lowercase letter and a number
-- Reset by an emailed OTP, which is stored hashed and stops working after 10 minutes or five tries
+- Reset by an emailed OTP of eight letters and digits (never 0, O, 1, I or L; capital or small does not matter), which is stored hashed and stops
+  working after 10 minutes or five tries
 
 ### API Security
 

@@ -14,6 +14,10 @@ const INVALID_CREDENTIALS = 'Invalid email or password';
 const OTP_SENT = 'If an account exists for this email, an OTP has been sent to it';
 const INVALID_OTP = 'Incorrect or expired OTP. Request a new one.';
 const OTP_MAX_ATTEMPTS = 5;
+// Asking for a new OTP gives five new tries, so the code has to be too long to guess.
+// The alphabet leaves out look-alikes: 0 and O, 1, I and L.
+const OTP_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const OTP_LENGTH = 8;
 // Compared against when the email is unknown, so both paths cost one bcrypt check
 const DUMMY_HASH = bcrypt.hashSync('placemento-no-such-user', 10);
 const DUMMY_OTP_HASH = bcrypt.hashSync('placemento-no-such-otp', 8);
@@ -36,9 +40,9 @@ const issueOtp = async (email: string): Promise<void> => {
 	// Delete any existing OTP for this email
 	await Otp.deleteMany({ email });
 
-	const otp = crypto.randomInt(100000, 999999);
+	const otp = Array.from({ length: OTP_LENGTH }, () => OTP_ALPHABET[crypto.randomInt(OTP_ALPHABET.length)]).join('');
 	// Hash OTP before storing
-	const hashedOtp = await bcrypt.hash(String(otp), 8);
+	const hashedOtp = await bcrypt.hash(otp, 8);
 	await new Otp({ email, otp: hashedOtp }).save();
 
 	logger.info(`OTP generated for ${sanitizeForLog(email)}`);
@@ -47,20 +51,20 @@ const issueOtp = async (email: string): Promise<void> => {
 		from: 'NITW Placement Portal',
 		to: email,
 		subject: 'OTP for Verification',
-		text: `Your OTP is: ${otp}\n\nUse it to verify your account within 10 minutes.`
+		text: `Your OTP is: ${otp}\n\nUse it to verify your account within 10 minutes. Capital and small letters both work.`
 	});
 	logger.info(`Verification email sent to ${sanitizeForLog(email)}`);
 };
 
 // OTPs are only issued to registered emails, so callers give one answer for every false:
 // no OTP, an expired one, too many tries or a wrong code. Each try is counted before the
-// comparison, so guesses sent at the same time count too.
+// comparison, so guesses sent at the same time count too. Case and spaces around the code do not matter.
 const isOtpValid = async (email: string, otp: string): Promise<boolean> => {
 	const stored = await Otp.findOneAndUpdate(
 		{ email, createdAt: { $gt: new Date(Date.now() - 600000) }, attempts: { $lt: OTP_MAX_ATTEMPTS } },
 		{ $inc: { attempts: 1 } }
 	);
-	const match = await bcrypt.compare(otp, stored?.otp ?? DUMMY_OTP_HASH);
+	const match = await bcrypt.compare(otp.trim().toUpperCase(), stored?.otp ?? DUMMY_OTP_HASH);
 	return stored !== null && match;
 };
 

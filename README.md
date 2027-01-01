@@ -128,7 +128,7 @@ placemento/
 | MongoDB + Mongoose                 | Company and student records are nested documents (CTC breakup, cutoffs, academic blocks) that change often                  |
 | Transactions for placement updates | A student and two company documents must change together or not at all                                                      |
 | JWT re-validated against the DB    | Revoking verification or deleting a user takes effect on the next request, not when the token expires                       |
-| Hashed, TTL-indexed OTPs           | OTPs are bcrypt-hashed at rest, stop working after five tries, and MongoDB deletes them after 10 minutes                    |
+| Hashed, TTL-indexed OTPs           | Eight random letters and digits, bcrypt-hashed at rest, dead after five tries, deleted by MongoDB after 10 minutes          |
 | String coercion on auth inputs     | Blocks NoSQL operator injection such as `{ "email": { "$gt": "" } }`                                                        |
 | One answer for unknown email       | Login and password reset reply the same way whether or not an email is registered, so they cannot be used to list the batch |
 | Rate limit before auth             | The app-wide limiter runs before `authenticateUser`, so even rejected tokens cannot hammer the per-request DB lookup        |

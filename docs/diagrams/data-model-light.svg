@@ -98,7 +98,7 @@ edges:
       card: '1:0..1'
       from_field: email
       to_field: email
-      evidence: server/src/controllers/authController.ts:42#Otp
+      evidence: server/src/controllers/authController.ts:46#Otp
 </orrery:spec></metadata>
 <title id="data-model-light-sdw-title">Placemento data model</title>
 <desc id="data-model-light-sdw-desc">Placemento data model. 4 components. Connections: Company to User (places); Company to User (selects); User to Experience (writes); User to Otp (requests).</desc>

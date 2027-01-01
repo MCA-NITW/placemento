@@ -205,14 +205,20 @@ describe('Password reset', () => {
 		const user = await User.findOneAndUpdate({ email: validUser.email }, { isVerified: true });
 		const iat = Math.floor(Date.now() / 1000) - 60;
 		const oldToken = jwt.sign({ id: user!._id, role: 'student', iat }, process.env.JWT_SECRET!, { expiresIn: '7d' });
-		await new Otp({ email: validUser.email, otp: await bcrypt.hash('123456', 4) }).save();
+		sendMail.mockClear();
+		await request(app).post('/auth/verify-email').send({ email: validUser.email });
+		await vi.waitFor(() => expect(sendMail).toHaveBeenCalledOnce());
+		const otp = /OTP is: (\S+)/.exec(sendMail.mock.calls[0][0].text)![1];
+		expect(otp).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
+		const typed = ` ${otp.toLowerCase()} `;
 
 		const before = await request(app).get('/token-check').set('Authorization', `Bearer ${oldToken}`);
-		const verify = await request(app).post('/auth/verify-otp').send({ email: validUser.email, otp: '123456' });
-		const reset = await request(app).post('/auth/reset-password').send({ email: validUser.email, otp: '123456', newPassword: 'NewPass1' });
+		const wrong = await request(app).post('/auth/verify-otp').send({ email: validUser.email, otp: 'WRONG234' });
+		const verify = await request(app).post('/auth/verify-otp').send({ email: validUser.email, otp: typed });
+		const reset = await request(app).post('/auth/reset-password').send({ email: validUser.email, otp: typed, newPassword: 'NewPass1' });
 		const after = await request(app).get('/token-check').set('Authorization', `Bearer ${oldToken}`);
 
-		expect([before.status, verify.status, reset.status, after.status]).toEqual([200, 200, 200, 401]);
+		expect([before.status, wrong.status, verify.status, reset.status, after.status]).toEqual([200, 400, 200, 200, 401]);
 
 		const login = await request(app).post('/auth/login').send({ email: validUser.email, password: 'NewPass1' });
 		const fresh = await request(app).get('/token-check').set('Authorization', `Bearer ${login.body.data.token}`);

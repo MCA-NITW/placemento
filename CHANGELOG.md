@@ -4,7 +4,8 @@
 
 ### Security
 
-- A password reset OTP stops working after five tries.
+- A password reset OTP is eight random letters and digits instead of six digits, and stops working after five tries. Capital and small letters both
+  work.
 - The password reset routes give one answer for a wrong, expired, used up or never requested OTP (`400 Incorrect or expired OTP`), and
   `/auth/verify-email` answers before the mail is sent. Neither shows whether an email is registered.
 - A password change or reset signs out every session from before it.
