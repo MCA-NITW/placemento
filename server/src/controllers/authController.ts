@@ -146,7 +146,7 @@ export const postVerifyEmail = async (req: Request, res: Response): Promise<void
 		logger.info(`OTP generated for ${sanitizeForLog(email)}`);
 
 		await transporter.sendMail({
-			from: 'NITW Placement Portal',
+			from: `"NITW Placement Portal" <${process.env.EMAIL_ID}>`,
 			to: email,
 			subject: 'OTP for Verification',
 			text: `Your OTP is: ${otp}\n\nUse it to verify your account within 10 minutes.`
